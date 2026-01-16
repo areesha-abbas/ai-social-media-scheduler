@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "https://esm.sh/resend@2.0.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
@@ -36,6 +37,9 @@ function getRandomReminderMessage(): string {
   return reminderMessages[Math.floor(Math.random() * reminderMessages.length)];
 }
 
+// Email validation regex
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 interface ReminderRequest {
   email: string;
   content?: string;
@@ -49,15 +53,99 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
+    // Verify authentication
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      console.log("Missing or invalid authorization header");
+      return new Response(
+        JSON.stringify({ error: "Unauthorized: Missing authentication token" }),
+        { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
+    // Create Supabase client with the user's token
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    
+    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    // Verify the JWT and get user claims
+    const token = authHeader.replace("Bearer ", "");
+    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token);
+    
+    if (claimsError || !claimsData?.claims) {
+      console.log("Invalid token:", claimsError?.message);
+      return new Response(
+        JSON.stringify({ error: "Unauthorized: Invalid authentication token" }),
+        { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
+    const userId = claimsData.claims.sub;
+    const userEmail = claimsData.claims.email;
+    console.log(`Authenticated user: ${userId}, email: ${userEmail}`);
+
+    // Parse request body
     const { email, content, type = "single" }: ReminderRequest = await req.json();
 
-    console.log(`Sending reminder to: ${email}, type: ${type}`);
+    // Validate email format
+    if (!email || typeof email !== "string") {
+      return new Response(
+        JSON.stringify({ error: "Email address is required" }),
+        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
 
-    const reminderMessage = content || getRandomReminderMessage();
+    const trimmedEmail = email.trim();
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
+      return new Response(
+        JSON.stringify({ error: "Invalid email format" }),
+        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
+    // Verify the email belongs to the authenticated user or their reminders
+    // First check if email matches the authenticated user's email
+    if (trimmedEmail.toLowerCase() !== userEmail?.toLowerCase()) {
+      // If not the user's email, verify they have a reminder with this email
+      const { data: reminderCheck, error: reminderError } = await supabase
+        .from("reminders")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("email", trimmedEmail)
+        .limit(1);
+
+      if (reminderError) {
+        console.error("Error checking reminder ownership:", reminderError);
+        return new Response(
+          JSON.stringify({ error: "Failed to verify email ownership" }),
+          { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
+        );
+      }
+
+      if (!reminderCheck || reminderCheck.length === 0) {
+        console.log(`User ${userId} tried to send email to unauthorized address: ${trimmedEmail}`);
+        return new Response(
+          JSON.stringify({ error: "You can only send reminders to your own email address" }),
+          { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders } }
+        );
+      }
+    }
+
+    console.log(`Sending reminder to: ${trimmedEmail}, type: ${type}`);
+
+    // Sanitize content - limit length and remove potential harmful characters
+    const sanitizedContent = content 
+      ? content.trim().slice(0, 500) 
+      : undefined;
+
+    const reminderMessage = sanitizedContent || getRandomReminderMessage();
 
     const emailResponse = await resend.emails.send({
       from: "Social Media Scheduler <onboarding@resend.dev>",
-      to: [email],
+      to: [trimmedEmail],
       subject: "⏰ Time to Post on Social Media!",
       html: `
         <!DOCTYPE html>
@@ -74,7 +162,7 @@ const handler = async (req: Request): Promise<Response> => {
                 Time to Post!
               </h1>
               <p style="color: rgba(255,255,255,0.9); font-size: 18px; line-height: 1.6; margin: 0 0 30px 0;">
-                ${reminderMessage}
+                ${reminderMessage.replace(/</g, '&lt;').replace(/>/g, '&gt;')}
               </p>
               <div style="background: rgba(255,255,255,0.2); border-radius: 12px; padding: 20px; margin-bottom: 30px;">
                 <p style="color: white; font-size: 14px; margin: 0;">
@@ -107,7 +195,7 @@ const handler = async (req: Request): Promise<Response> => {
   } catch (error: any) {
     console.error("Error in send-reminder function:", error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: "An error occurred while sending the reminder" }),
       {
         status: 500,
         headers: { "Content-Type": "application/json", ...corsHeaders },
