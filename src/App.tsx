@@ -7,7 +7,6 @@ import { AuthProvider } from "./hooks/useAuth";
 import Index from "./pages/Index";
 import AICaptionGenerator from "./pages/AICaptionGenerator";
 import SchedulePost from "./pages/SchedulePost";
-import Subscription from "./pages/Subscription";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -25,7 +24,6 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/ai-caption" element={<AICaptionGenerator />} />
             <Route path="/schedule" element={<SchedulePost />} />
-            <Route path="/subscription" element={<Subscription />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
