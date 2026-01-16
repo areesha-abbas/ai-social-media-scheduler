@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Sparkles, Calendar, Zap, Clock, BarChart3, Users } from "lucide-react";
+import { Sparkles, Calendar, Zap, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageLayout } from "@/components/layout/PageLayout";
 
@@ -11,18 +11,8 @@ const features = [
   },
   {
     icon: Clock,
-    title: "Smart Scheduling",
-    description: "Schedule your posts for the perfect time to maximize engagement",
-  },
-  {
-    icon: BarChart3,
-    title: "Performance Tracking",
-    description: "Monitor your social media performance with detailed analytics",
-  },
-  {
-    icon: Users,
-    title: "Multi-Platform",
-    description: "Manage all your social accounts from a single dashboard",
+    title: "Smart Reminders",
+    description: "Never miss a posting time with personalized email reminders",
   },
 ];
 
@@ -70,7 +60,7 @@ export default function Index() {
               <Link to="/schedule">
                 <Button variant="gradient-outline" size="xl" className="w-full sm:w-auto">
                   <Calendar className="h-5 w-5" />
-                  Schedule a Post
+                  Set Reminders
                 </Button>
               </Link>
             </div>
@@ -90,7 +80,7 @@ export default function Index() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-2xl mx-auto">
             {features.map((feature, index) => {
               const Icon = feature.icon;
               return (
@@ -118,7 +108,7 @@ export default function Index() {
       {/* CTA Section */}
       <section className="py-20">
         <div className="container mx-auto px-4">
-      <div className="relative overflow-hidden rounded-3xl gradient-primary p-8 md:p-16 text-center">
+          <div className="relative overflow-hidden rounded-3xl gradient-primary p-8 md:p-16 text-center">
             <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_1px_1px,_white_1px,_transparent_0)] bg-[length:24px_24px]" />
             <div className="relative">
               <h2 className="text-3xl md:text-4xl font-bold text-primary-foreground mb-4">
@@ -144,7 +134,7 @@ export default function Index() {
       <footer className="py-8 border-t border-border">
         <div className="container mx-auto px-4 text-center">
           <p className="text-sm text-muted-foreground">
-            © 2024 SocialAI. All rights reserved.
+            © 2026 SocialAI. All rights reserved.
           </p>
         </div>
       </footer>
