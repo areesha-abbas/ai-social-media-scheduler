@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Menu, X, Sparkles, Calendar, Home, CreditCard } from "lucide-react";
+import { Menu, X, Sparkles, Bell, Home, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const navLinks = [
   { href: "/", label: "Home", icon: Home },
   { href: "/ai-caption", label: "AI Caption Generator", icon: Sparkles },
-  { href: "/schedule", label: "Schedule Post", icon: Calendar },
+  { href: "/schedule", label: "Reminders", icon: Bell },
   { href: "/subscription", label: "Pricing", icon: CreditCard },
 ];
 

@@ -14,7 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      reminders: {
+        Row: {
+          content: string | null
+          created_at: string
+          email: string
+          id: string
+          is_active: boolean
+          is_daily: boolean
+          last_sent_at: string | null
+          reminder_date: string | null
+          reminder_time: string
+          updated_at: string
+        }
+        Insert: {
+          content?: string | null
+          created_at?: string
+          email: string
+          id?: string
+          is_active?: boolean
+          is_daily?: boolean
+          last_sent_at?: string | null
+          reminder_date?: string | null
+          reminder_time: string
+          updated_at?: string
+        }
+        Update: {
+          content?: string | null
+          created_at?: string
+          email?: string
+          id?: string
+          is_active?: boolean
+          is_daily?: boolean
+          last_sent_at?: string | null
+          reminder_date?: string | null
+          reminder_time?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
