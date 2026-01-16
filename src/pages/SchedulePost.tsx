@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { Bell, Clock, Mail, Send, Trash2, RefreshCw } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Bell, Clock, Mail, Send, Trash2, RefreshCw, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -10,6 +11,7 @@ import { format } from "date-fns";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 
 interface Reminder {
   id: string;
@@ -23,6 +25,9 @@ interface Reminder {
 }
 
 export default function SchedulePost() {
+  const { user, isLoading: authLoading } = useAuth();
+  const navigate = useNavigate();
+  
   const [content, setContent] = useState("");
   const [email, setEmail] = useState("");
   const [reminderDate, setReminderDate] = useState("");
@@ -32,10 +37,21 @@ export default function SchedulePost() {
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Pre-fill email from user profile
+  useEffect(() => {
+    if (user?.email) {
+      setEmail(user.email);
+    }
+  }, [user]);
+
   // Fetch reminders on mount
   useEffect(() => {
-    fetchReminders();
-  }, []);
+    if (user) {
+      fetchReminders();
+    } else if (!authLoading) {
+      setIsLoading(false);
+    }
+  }, [user, authLoading]);
 
   const fetchReminders = async () => {
     try {
@@ -84,7 +100,7 @@ export default function SchedulePost() {
     setIsSubmitting(true);
 
     try {
-      // Save reminder to database
+      // Save reminder to database with user_id
       const { data, error } = await supabase
         .from("reminders")
         .insert({
@@ -93,6 +109,7 @@ export default function SchedulePost() {
           reminder_time: reminderTime,
           reminder_date: isDaily ? null : reminderDate,
           is_daily: isDaily,
+          user_id: user?.id,
         })
         .select()
         .single();
@@ -208,6 +225,36 @@ export default function SchedulePost() {
     }
     return formattedTime;
   };
+
+  // Show login prompt if not authenticated
+  if (!authLoading && !user) {
+    return (
+      <PageLayout>
+        <div className="container mx-auto px-4 py-20">
+          <div className="max-w-md mx-auto text-center">
+            <div className="inline-flex items-center justify-center h-16 w-16 rounded-2xl gradient-primary mb-6 shadow-glow">
+              <Bell className="h-8 w-8 text-primary-foreground" />
+            </div>
+            <h1 className="text-2xl font-bold text-foreground mb-4">
+              Sign in to Set Reminders
+            </h1>
+            <p className="text-muted-foreground mb-8">
+              Create an account or sign in to set up personalized posting reminders.
+            </p>
+            <Button
+              variant="gradient"
+              size="lg"
+              onClick={() => navigate("/auth")}
+              className="gap-2"
+            >
+              <LogIn className="h-5 w-5" />
+              Sign In / Sign Up
+            </Button>
+          </div>
+        </div>
+      </PageLayout>
+    );
+  }
 
   return (
     <PageLayout>
