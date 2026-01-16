@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          display_name: string | null
+          email: string | null
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          id: string
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       reminders: {
         Row: {
           content: string | null
@@ -26,6 +53,7 @@ export type Database = {
           reminder_date: string | null
           reminder_time: string
           updated_at: string
+          user_id: string | null
         }
         Insert: {
           content?: string | null
@@ -38,6 +66,7 @@ export type Database = {
           reminder_date?: string | null
           reminder_time: string
           updated_at?: string
+          user_id?: string | null
         }
         Update: {
           content?: string | null
@@ -50,6 +79,7 @@ export type Database = {
           reminder_date?: string | null
           reminder_time?: string
           updated_at?: string
+          user_id?: string | null
         }
         Relationships: []
       }
