@@ -2,3 +2,6 @@ project_id = "lxdywklgkodoyifkoxld"
 
 [functions.send-reminder]
 verify_jwt = false
+
+[functions.process-reminders]
+verify_jwt = false
